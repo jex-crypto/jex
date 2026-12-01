@@ -9,8 +9,9 @@
 | FreeBSD `security/jex` | [`freebsd/`](freebsd/README.md) | Release source tarball, `USES=cargo` |
 | crates.io (optional) | `Cargo.toml` (`exclude` keeps keys, signatures and personal fixtures out) | `cargo publish` |
 
-All packages use the default cargo features (`nmcades-ui`, the `eframe`
-PIN dialog), except where a FreeBSD user turns the `GUI` option off.
+All packages use the default cargo features (`cli`, the binary, and
+`nmcades-ui`, the `eframe` PIN dialog), except where a FreeBSD user turns the
+`GUI` option off (`--no-default-features --features cli`).
 Every package needs pcsc-lite at run time (macOS: system PC/SC framework).
 
 Release assets per tag:
@@ -31,7 +32,8 @@ Each tarball contains `jex-X.Y.Z-<target>/{jex,README.md,LICENSE}`.
 
 `.github/workflows/ci.yml` runs on every push to `main` and every pull
 request: `cargo build --locked` / `cargo test --locked` on Ubuntu and macOS,
-a `--no-default-features` build, a build with the minimum supported Rust
+a headless `--no-default-features --features cli` build, a library-only
+`--lib --no-default-features` build (what `docs/library.md` consumers get), a build with the minimum supported Rust
 (`rust-version` from `Cargo.toml`), and a FreeBSD build/test in a VM
 (allowed to fail). The unit test that contacts a public TSA is skipped.
 

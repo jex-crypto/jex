@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Jex is now also a library. `jex::api` lists certificates on Rutoken (PC/SC) and in on-disk containers, signs CAdES-BES/T with a PIN passed in by the caller, verifies and inspects signatures, and returns typed errors (no reader/token, wrong PIN with attempts left, container not found, expired certificate, network, format). It is synchronous, prints nothing and never prompts. See `docs/library.md`.
+- New cargo feature `cli` (on by default) gates the binary and its dependencies (`clap`, `ratatui`, `tiny_http`); `default-features = false` builds only the library. A headless binary is now `--no-default-features --features cli`.
+- Library warnings (OCSP failures in the revocation cache, XLT1 retries) go through `jex::diag`; the binary still prints them to stderr.
+
 ## 0.13.2
 
 - Security: OCSP responses are now authenticated before they are trusted for revocation status or embedded into CAdES-X Long Type 1. A response must be signed by the issuing CA or by a delegated responder certificate issued by that CA with `id-kp-OCSPSigning` and valid at `producedAt` (RFC 6960 §4.2.2.2). Previously a forged "good" response over plain HTTP was accepted.

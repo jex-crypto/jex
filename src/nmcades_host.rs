@@ -2977,6 +2977,7 @@ impl Host {
             expected_public_y_le: &key.public_y_le,
             detached,
             extra_signed_attrs: &extra,
+            extra_certificates: &[],
         })?;
 
         let tsa = signer_tsa

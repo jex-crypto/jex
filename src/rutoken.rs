@@ -19,6 +19,57 @@ const MF: u16 = 0x3F00;
 const CLASSIC_REQUIRED_EFS: [u16; 3] = [0x0001, 0x0002, 0x0003];
 const CLASSIC_ALL_EFS: [u16; 6] = [0x0001, 0x0002, 0x0003, 0x0004, 0x0005, 0x0006];
 
+/// Token PIN (CHV) failures, kept as a typed error inside the `anyhow` chain
+/// so embedding code (`jex::api`) can tell a wrong PIN from an I/O failure
+/// without parsing messages. The `Display` texts are the CLI's messages.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum TokenPinError {
+    /// The container's EFs are CHV-protected and no PIN was supplied.
+    Required { reference: u8, path: String },
+    /// VERIFY was rejected; `attempts_left` is SW2 of 63Cx when the card
+    /// reports it (SW=6300 carries no counter).
+    Rejected {
+        reference: u8,
+        attempts_left: Option<u8>,
+        sw: u16,
+    },
+    /// SW=6983: the CHV is blocked.
+    Blocked { reference: u8 },
+}
+
+impl std::fmt::Display for TokenPinError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Required { reference, path } => write!(
+                f,
+                "container {path} requires CHV{reference} to read its EFs; pass --token-pin-file FILE (preferred) or --token-pin explicitly"
+            ),
+            Self::Rejected {
+                reference,
+                attempts_left: Some(left),
+                sw,
+            } => write!(
+                f,
+                "Rutoken rejected CHV{reference} PIN; card reports {left} attempt(s) remaining (SW={sw:04X}). No further VERIFY was sent."
+            ),
+            Self::Rejected {
+                reference,
+                attempts_left: None,
+                sw,
+            } => write!(
+                f,
+                "Rutoken rejected CHV{reference} PIN (SW={sw:04X}). No further VERIFY and no retry-counter query were sent."
+            ),
+            Self::Blocked { reference } => write!(
+                f,
+                "Rutoken CHV{reference} is blocked (SW=6983); aborting immediately"
+            ),
+        }
+    }
+}
+
+impl std::error::Error for TokenPinError {}
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum FileKind {
     Directory,
@@ -216,10 +267,10 @@ impl RutokenCard {
         // path is able to re-VERIFY the SAME CHV/PIN when the card asks again.
         let auth = match self.required_read_chv(path)? {
             Some(reference) => {
-                let pin = token_pin.ok_or_else(|| anyhow!(
-                    "container {} requires CHV{} to read its EFs; pass --token-pin-file FILE (preferred) or --token-pin explicitly",
-                    format_path(path), reference
-                ))?;
+                let pin = token_pin.ok_or_else(|| TokenPinError::Required {
+                    reference,
+                    path: format_path(path),
+                })?;
                 Some((reference, pin))
             }
             None => None,
@@ -623,12 +674,19 @@ impl RutokenCard {
     fn check_verify_sw(&self, reference: u8, sw: u16, after_6f86_retry: bool) -> Result<()> {
         match sw {
             SW_OK => Ok(()),
-            0x6983 => bail!("Rutoken CHV{reference} is blocked (SW=6983); aborting immediately"),
-            sw if sw & 0xFFF0 == 0x63C0 => {
-                let left = sw & 0x000F;
-                bail!("Rutoken rejected CHV{reference} PIN; card reports {left} attempt(s) remaining (SW={sw:04X}). No further VERIFY was sent.")
+            0x6983 => Err(TokenPinError::Blocked { reference }.into()),
+            sw if sw & 0xFFF0 == 0x63C0 => Err(TokenPinError::Rejected {
+                reference,
+                attempts_left: Some((sw & 0x000F) as u8),
+                sw,
             }
-            0x6300 => bail!("Rutoken rejected CHV{reference} PIN (SW=6300). No further VERIFY and no retry-counter query were sent."),
+            .into()),
+            0x6300 => Err(TokenPinError::Rejected {
+                reference,
+                attempts_left: None,
+                sw,
+            }
+            .into()),
             0x6F86 if after_6f86_retry => bail!("Rutoken returned SW=6F86 again after LOGOUT + same CHV{reference} VERIFY; refusing a second retry loop"),
             0x6F86 => bail!("internal error: unhandled Rutoken SW=6F86"),
             sw => bail!("Rutoken VERIFY CHV{reference} failed with SW={sw:04X}; no alternate CHV/PIN was attempted"),
@@ -871,6 +929,11 @@ impl RutokenCard {
 
 fn choose_reader<'a>(readers: &'a [CString], selector: Option<&str>) -> Result<&'a CString> {
     if let Some(selector) = selector {
+        // An exact reader name (as returned by `list_readers`) wins over the
+        // substring match, so "Reader 1" cannot collide with "Reader 10".
+        if let Some(exact) = readers.iter().find(|r| r.to_string_lossy() == selector) {
+            return Ok(exact);
+        }
         let wanted = selector.to_ascii_lowercase();
         let matches = readers
             .iter()

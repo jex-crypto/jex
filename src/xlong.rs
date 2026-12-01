@@ -767,7 +767,7 @@ pub fn enhance_x_long_type_1(
             break;
         }
 
-        eprintln!(
+        crate::warn_diag!(
             "WARNING: TSA signer changed during XLT1 enhancement attempt #{attempt}; rebuilding outer refs and retrying"
         );
         let candidate_unix = x509::generalized_time_to_unix(&candidate.info.gen_time)?;
@@ -812,7 +812,7 @@ pub fn enhance_x_long_type_1(
         for wait_attempt in 1..=10 {
             let skew_secs = (material.signer_ocsp.this_update_unix - outer_unix).max(1) as u64;
             let sleep_ms = (skew_secs * 1000).clamp(500, 3_000);
-            eprintln!(
+            crate::warn_diag!(
                 "WARNING: CAdES-C timestamp {} < OCSP thisUpdate {} (skew {}s); waiting {sleep_ms}ms and re-requesting .25 (attempt {wait_attempt}/10)",
                 final_raw.info.gen_time,
                 material.signer_ocsp.this_update,
@@ -868,7 +868,7 @@ pub fn enhance_x_long_type_1(
             .and_then(|s| x509::generalized_time_to_unix(s).ok())
             .is_some_and(|next| outer_unix <= next);
         if !covered {
-            eprintln!(
+            crate::warn_diag!(
                 "WARNING: outer .22 OCSP for the .25 TSA has thisUpdate={} before final .25 genTime={} and no usable nextUpdate covering it; a strict external validator may reject this evidence",
                 planned_esc_material.signer_ocsp.this_update,
                 final_raw.info.gen_time,

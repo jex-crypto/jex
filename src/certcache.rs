@@ -132,6 +132,15 @@ impl CertCache {
         }
     }
 
+    /// In-memory cache that never reads the cache file. `save` would still
+    /// write it, so a caller that wants no disk side effects does not call it.
+    pub fn ephemeral() -> Self {
+        Self {
+            file: CertCacheFile::default(),
+            container_ttl_secs: CONTAINER_TTL_SECS,
+        }
+    }
+
     pub fn save(&self) -> Result<()> {
         let path = cache_path();
         if let Some(dir) = path.parent() {
@@ -189,7 +198,7 @@ impl CertCache {
         let key = match revocation_key(cert_der) {
             Ok(k) => k,
             Err(e) => {
-                eprintln!("warning: could not derive revocation cache key: {e:#}");
+                crate::warn_diag!("warning: could not derive revocation cache key: {e:#}");
                 return x509::RevocationCheckResult::Unknown;
             }
         };
@@ -208,7 +217,7 @@ impl CertCache {
                     }
                     Ok(ocsp::CertStatusOutcome::Unknown) => x509::RevocationCheckResult::Unknown,
                     Err(e) => {
-                        eprintln!("warning: OCSP check failed: {e:#}");
+                        crate::warn_diag!("warning: OCSP check failed: {e:#}");
                         x509::RevocationCheckResult::Unknown
                     }
                 }
@@ -217,7 +226,7 @@ impl CertCache {
             // there is no issuer to query OCSP against.
             Ok(None) => x509::RevocationCheckResult::Unknown,
             Err(e) => {
-                eprintln!("warning: could not obtain issuer certificate: {e:#}");
+                crate::warn_diag!("warning: could not obtain issuer certificate: {e:#}");
                 x509::RevocationCheckResult::Unknown
             }
         };

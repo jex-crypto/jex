@@ -428,7 +428,9 @@ pub fn validity(cert_der: &[u8]) -> Result<CertValidity> {
     })
 }
 
-fn parse_x509_time(raw: &[u8]) -> Result<(String, i64)> {
+/// Parse a complete UTCTime / GeneralizedTime TLV (certificate validity,
+/// CMS signing-time) into its text and Unix seconds.
+pub fn parse_x509_time(raw: &[u8]) -> Result<(String, i64)> {
     let t = der::parse_tlv(raw)?;
     let s = std::str::from_utf8(t.value)
         .context("certificate time is not ASCII")?

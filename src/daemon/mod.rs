@@ -542,6 +542,7 @@ fn sign_with_key_full(
         expected_public_y_le: &key.public_y_le,
         detached,
         extra_signed_attrs: extra_attrs,
+        extra_certificates: &[],
     })?;
 
     let cades_type = if cades_type == 0 {

@@ -32,7 +32,7 @@ exclude = [
 
 [dependencies]
 anyhow = "1"
-clap = { version = "4", features = ["derive"] }
+clap = { version = "4", features = ["derive"], optional = true }
 hex = "0.4"
 num-bigint = "0.4"
 num-traits = "0.2"
@@ -46,18 +46,31 @@ base64 = "0.22"
 dirs = "6.0.0"
 serde_json = "1.0.151"
 serde = { version = "1.0.229", features = ["derive"] }
-ratatui = { version = "0.30.2", default-features = false, features = ["crossterm"] }
-tiny_http = "0.12"
-subtle = "2.6"
+ratatui = { version = "0.30.2", default-features = false, features = ["crossterm"], optional = true }
+tiny_http = { version = "0.12", optional = true }
+subtle = { version = "2.6", optional = true }
 quick-xml = "0.42"
 eframe = { version = "0.31", optional = true, default-features = true }
 sha2 = "0.10"
 rsa = { version = "0.9", features = ["sha2"] }
 p256 = { version = "0.13", features = ["ecdsa", "pkcs8", "pem"] }
 
+[lib]
+name = "jex"
+path = "src/lib.rs"
+
+[[bin]]
+name = "jex"
+path = "src/main.rs"
+required-features = ["cli"]
+
 [features]
-default = ["nmcades-ui"]
-nmcades-ui = ["dep:eframe"]
+default = ["cli", "nmcades-ui"]
+# The `jex` binary: CLI, TUI, HTTP signing daemon and the Native Messaging
+# host. A library consumer (`default-features = false`) gets none of it.
+cli = ["dep:clap", "dep:ratatui", "dep:tiny_http", "dep:subtle"]
+# Native PIN / site-trust dialog of the browser host (implies the binary).
+nmcades-ui = ["cli", "dep:eframe"]
 
 [dev-dependencies]
 rcgen = "0.13"

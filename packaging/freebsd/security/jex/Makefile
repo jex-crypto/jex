@@ -31,7 +31,7 @@ GUI_DESC=		Graphical PIN dialog for the browser host (eframe)
 GUI_USES=		gl xorg
 GUI_USE=		GL=gl XORG=x11,xcursor,xi,xrandr
 GUI_LIB_DEPENDS=	libxkbcommon.so:x11/libxkbcommon
-GUI_VARS_OFF=		CARGO_FEATURES=--no-default-features
+GUI_VARS_OFF=		CARGO_FEATURES="--no-default-features cli"
 
 post-install:
 	${STRIP_CMD} ${STAGEDIR}${PREFIX}/bin/jex

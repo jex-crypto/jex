@@ -86,7 +86,7 @@ pub fn digest_for_curve(curve: &curves::Curve, data: &[u8]) -> Vec<u8> {
     }
 }
 
-pub(crate) fn digest_by_oid(oid: &str, data: &[u8]) -> Result<Vec<u8>> {
+pub fn digest_by_oid(oid: &str, data: &[u8]) -> Result<Vec<u8>> {
     match oid {
         OID_DIGEST_256 => Ok(Streebog256::digest(data).to_vec()),
         OID_DIGEST_512 => Ok(Streebog512::digest(data).to_vec()),
@@ -165,6 +165,7 @@ pub fn sign_bes(
         expected_public_y_le,
         detached,
         extra_signed_attrs: &[],
+        extra_certificates: &[],
     })
 }
 
@@ -181,6 +182,10 @@ pub struct SignBesParams<'a> {
     pub detached: bool,
     /// Complete Attribute DER SEQUENCEs appended after the mandatory trio.
     pub extra_signed_attrs: &'a [Vec<u8>],
+    /// CA certificates added to SignedData.certificates after the signer's
+    /// own (CryptoPro "include whole chain"). The signer is still resolved
+    /// by SignerInfo.sid, so their order does not matter to verifiers.
+    pub extra_certificates: &'a [Vec<u8>],
 }
 
 pub fn sign_bes_ex(p: &SignBesParams<'_>) -> Result<SignResult> {
@@ -262,7 +267,13 @@ pub fn sign_bes_ex(p: &SignBesParams<'_>) -> Result<SignResult> {
         ])
     };
 
-    let certificates = cms_der::implicit0(p.cert_der);
+    let mut cert_set = p.cert_der.to_vec();
+    for extra in p.extra_certificates {
+        if extra.as_slice() != p.cert_der {
+            cert_set.extend_from_slice(extra);
+        }
+    }
+    let certificates = cms_der::implicit0(&cert_set);
     let signed_data = cms_der::sequence(&[
         cms_der::integer_u8(1),
         cms_der::set(vec![cms_der::algorithm_identifier(dig_oid)?]),

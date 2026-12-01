@@ -77,7 +77,9 @@ Requires Rust 1.88 or newer. On Linux also install `pkg-config` and the pcsc-lit
 cargo install --locked --git https://github.com/jex-crypto/jex
 ```
 
-The default `nmcades-ui` feature builds a native PIN dialog for the browser host; use `--no-default-features` for a headless build.
+The default `nmcades-ui` feature builds a native PIN dialog for the browser host; use `--no-default-features --features cli` for a headless build.
+
+Jex is also a Rust library (`jex::api`: certificates, CAdES-BES/T signing, verification) without the CLI/TUI/GUI dependencies; see [`docs/library.md`](docs/library.md).
 
 See `packaging/README.md` for packaging and release details.
 

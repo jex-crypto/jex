@@ -45,8 +45,11 @@ jobs:
       - name: Test
         run: cargo test --locked -- $SKIP_NETWORK_TESTS
 
-      - name: Build without default features
-        run: cargo build --locked --no-default-features
+      - name: Build headless binary (no GUI)
+        run: cargo build --locked --no-default-features --features cli
+
+      - name: Build library only (no CLI/TUI/GUI/HTTP dependencies)
+        run: cargo build --locked --lib --no-default-features
 
   msrv:
     name: Build with minimum supported Rust

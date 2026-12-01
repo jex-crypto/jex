@@ -1,34 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Roman Yerin
 
-mod archive;
-mod cades;
-mod certcache;
-mod cms_der;
-mod container;
-mod cpkdf;
-mod curves;
+// The binary is a thin wrapper over the `jex` library: argument parsing,
+// terminal output, the TUI and the daemon / Native Messaging host live here,
+// everything cryptographic lives in the library. The `use` below keeps the
+// `crate::x509`-style paths of the bin-only modules working unchanged.
 mod daemon;
-mod der;
-mod gost28147;
-mod gost3412;
-mod enveloped;
-mod gost3410;
-mod ocsp;
-mod oids;
-mod pkix;
-mod rutoken;
-mod timestamp;
-mod tui;
-mod validation;
-mod verification;
-mod x509;
-mod xlong;
-mod xml_c14n;
-mod xml_util;
-mod xmldsig;
 mod nmcades_host;
 mod nmcades_ui;
+mod tui;
+
+use jex::{
+    archive, cades, certcache, container, curves, der, enveloped, oids, pkix, rutoken, timestamp,
+    validation, verification, x509, xlong, xmldsig,
+};
 
 use anyhow::{Context, Result};
 use base64::Engine as _;
@@ -1170,6 +1155,7 @@ fn print_pki_verification(pki: &validation::PkiVerification, now: i64) {
 }
 
 fn main() -> Result<()> {
+    jex::diag::set_stderr_warnings(true);
     let cli = Cli::parse();
     match cli.cmd {
         Command::Hdimage { cmd } => match cmd {

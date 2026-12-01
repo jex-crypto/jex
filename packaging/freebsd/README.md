@@ -15,7 +15,7 @@
 builds an `eframe` PIN dialog for the browser host. `eframe`/`winit` are pure
 Rust on FreeBSD and load X11, xkbcommon and OpenGL with `dlopen(3)`, so the
 build itself only needs pcsc-lite. Turning `GUI` off builds with
-`--no-default-features` and drops the X11/OpenGL dependencies, which is the
+`--no-default-features` plus the `cli` feature (the binary itself) and drops the X11/OpenGL dependencies, which is the
 right choice for headless machines and is a fallback if the GUI stack ever
 fails to build on a given release. `stage-qa` may warn that the binary does
 not link to the X11/GL libraries; that is expected because they are

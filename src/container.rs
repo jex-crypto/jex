@@ -184,7 +184,7 @@ fn decode_string_tlv(tlv: &der::Tlv<'_>) -> Option<String> {
 
 /// Decode a CryptoPro `name.key` value (bare string or SEQUENCE of strings).
 /// Returns the decoded name or a diagnostic hex representation if decoding fails.
-pub(crate) fn parse_name_or_hex(input: &[u8]) -> String {
+pub fn parse_name_or_hex(input: &[u8]) -> String {
     if let Some(name) = parse_name(input) {
         return name;
     }
@@ -229,7 +229,7 @@ pub(crate) fn parse_name_or_hex(input: &[u8]) -> String {
 }
 
 /// Decode a CryptoPro `name.key` value (bare string or SEQUENCE of strings).
-pub(crate) fn parse_name(input: &[u8]) -> Option<String> {
+pub fn parse_name(input: &[u8]) -> Option<String> {
     let top = der::parse_tlv(input).ok()?;
     match top.tag {
         0x30 => der::children(top.value)
@@ -279,7 +279,7 @@ fn looks_like_uuid(s: &str) -> bool {
 /// (an IA5String inside a one-element SEQUENCE); prefer that when it is
 /// UUID-shaped, and fall back to the legacy header.key context-tag 0x89
 /// encoding for containers that don't follow this convention.
-pub(crate) fn resolve_uuid(name: Option<&str>, header: &[u8]) -> Option<String> {
+pub fn resolve_uuid(name: Option<&str>, header: &[u8]) -> Option<String> {
     name.filter(|n| looks_like_uuid(n))
         .map(|n| n.to_ascii_lowercase())
         .or_else(|| extract_container_uuid(header))
